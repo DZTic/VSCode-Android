@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -53,7 +56,9 @@ fun TopStatusHeader(
     onOpenDiffsClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding(),
         color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 4.dp
     ) {
@@ -64,8 +69,10 @@ fun TopStatusHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Server & Tailscale badge
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f, fill = false),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = Icons.Default.Terminal,
                     contentDescription = stringResource(R.string.cd_nav_settings),
@@ -73,14 +80,16 @@ fun TopStatusHeader(
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Box(
@@ -95,7 +104,9 @@ fun TopStatusHeader(
                                     fontSize = 10.sp,
                                     color = VsCodeCyanAccent,
                                     fontWeight = FontWeight.SemiBold
-                                )
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -105,50 +116,58 @@ fun TopStatusHeader(
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // Connection Status & Pending Diffs Badge
+            Spacer(modifier = Modifier.width(8.dp))
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusDotAndLabel(connectionState = connectionState)
 
                 AnimatedVisibility(visible = pendingDiffsCount > 0) {
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Card(
-                        onClick = onOpenDiffsClick,
-                        colors = CardDefaults.cardColors(
-                            containerColor = DiffGreenText.copy(alpha = 0.2f)
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Card(
+                            onClick = onOpenDiffsClick,
+                            colors = CardDefaults.cardColors(
+                                containerColor = DiffGreenText.copy(alpha = 0.2f)
+                            ),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.diff_title),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = DiffGreenText,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(DiffGreenText)
-                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$pendingDiffsCount",
+                                    text = stringResource(R.string.diff_title),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = Color.Black,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp
-                                    )
+                                        color = DiffGreenText,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(DiffGreenText)
+                                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        text = "$pendingDiffsCount",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = Color.Black,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -159,7 +178,7 @@ fun TopStatusHeader(
 }
 
 @Composable
-private fun StatusDotAndLabel(connectionState: ConnectionState) {
+private fun RowScope.StatusDotAndLabel(connectionState: ConnectionState) {
     val (color, text, icon) = when (connectionState) {
         is ConnectionState.Connected -> Triple(
             DiffGreenText,
@@ -188,7 +207,10 @@ private fun StatusDotAndLabel(connectionState: ConnectionState) {
         )
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.weight(1f, fill = false),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
                 .size(8.dp)
@@ -202,7 +224,10 @@ private fun StatusDotAndLabel(connectionState: ConnectionState) {
                 color = color,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium
-            )
+            ),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
