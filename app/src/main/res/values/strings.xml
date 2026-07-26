@@ -1,0 +1,132 @@
+<resources>
+    <string name="app_name">VS Code Agentique</string>
+
+    <!-- Navigation -->
+    <string name="nav_chat">Chat Agent</string>
+    <string name="nav_editor">Éditeur</string>
+    <string name="nav_diffs">Diffs</string>
+    <string name="nav_settings">VPS</string>
+
+    <!-- Status & TopBar -->
+    <string name="vps_connected">Connecté (Tailscale)</string>
+    <string name="vps_connecting">Connexion...</string>
+    <string name="vps_disconnected">Déconnecté</string>
+    <string name="vps_reconnecting">Reconnexion automatique...</string>
+    <string name="btn_disconnect">Déconnecter</string>
+    <string name="btn_connect">Se connecter</string>
+
+    <!-- Chat Screen -->
+    <string name="chat_title">Agent Studio</string>
+    <string name="chat_subtitle">Instructions en langage naturel &amp; logs VPS</string>
+    <string name="chat_input_placeholder">Ex: Crée une route d\'authentification JWT...</string>
+    <string name="chat_send">Envoyer</string>
+    <string name="chat_agent_thinking">L\'agent modifie le projet distante sur le VPS...</string>
+    <string name="chat_agent_idle">Agent en attente de vos consignes</string>
+    <string name="chat_quick_prompt_1">Ajouter route Auth API</string>
+    <string name="chat_quick_prompt_2">Refactoriser le service DB</string>
+    <string name="chat_quick_prompt_3">Corriger les erreurs Lint</string>
+    <string name="chat_quick_prompt_4">Générer les tests unitaires</string>
+    <string name="chat_clear_logs">Effacer historique</string>
+    <string name="chat_filter_all">Tous</string>
+    <string name="chat_filter_prompts">Prompts</string>
+    <string name="chat_filter_logs">Logs VPS</string>
+    <string name="chat_logs_title">Terminal Agent &amp; Logs VPS</string>
+    <string name="chat_demo_badge">Mode Démo VPS Active</string>
+
+    <!-- Editor Screen -->
+    <string name="editor_title">Éditeur de code</string>
+    <string name="editor_search_placeholder">Rechercher un fichier...</string>
+    <string name="editor_no_file_selected">Aucun fichier sélectionné</string>
+    <string name="editor_select_file_hint">Ouvrez l\'arborescence pour choisir un fichier du VPS</string>
+    <string name="editor_files_drawer">Explorateur du projet</string>
+    <string name="editor_read_only">Inspection en direct</string>
+    <string name="editor_line_count">%1$d lignes</string>
+    <string name="editor_tab_main">Fichiers</string>
+    <string name="editor_tab_recent">Récent</string>
+    <string name="editor_copy_code">Copier le code</string>
+    <string name="editor_code_copied">Code copié dans le presse-papiers</string>
+    <string name="editor_file_tree_title">PROJET DOCKER / VPS</string>
+
+    <!-- Diff Screen -->
+    <string name="diff_title">Revue de Diffs</string>
+    <string name="diff_subtitle">Propositions de modifications de l\'agent</string>
+    <string name="diff_no_diffs">Aucun diff en attente</string>
+    <string name="diff_no_diffs_desc">Les modifications générées par l\'agent apparaîtront ici pour validation.</string>
+    <string name="diff_validate">Valider</string>
+    <string name="diff_reject">Rejeter</string>
+    <string name="diff_validate_all">Tout valider (%1$d)</string>
+    <string name="diff_reject_all">Tout rejeter (%1$d)</string>
+    <string name="diff_additions">+%1$d ajouts</string>
+    <string name="diff_deletions">-%1$d suppressions</string>
+    <string name="diff_status_pending">En attente</string>
+    <string name="diff_status_approved">Validé &amp; Appliqué</string>
+    <string name="diff_status_rejected">Rejeté</string>
+    <string name="diff_mode_unified">Unifié</string>
+    <string name="diff_mode_split">Côte à côte</string>
+    <string name="diff_toast_approved">Changements appliqués sur le VPS !</string>
+    <string name="diff_toast_rejected">Modification rejetée.</string>
+
+    <!-- Settings / VPS Config -->
+    <string name="settings_title">Réseau VPS &amp; Modèles IA</string>
+    <string name="settings_tab_vps">Serveur VPS</string>
+    <string name="settings_tab_ai_keys">Comptes IA &amp; Clés API</string>
+    <string name="settings_vps_ip_label">Adresse IP VPS Tailscale</string>
+    <string name="settings_port_label">Port WebSocket</string>
+    <string name="settings_token_label">Jeton Sécurité (Optionnel)</string>
+    <string name="settings_auto_reconnect">Reconnexion automatique</string>
+    <string name="settings_simulate_demo">Activer la démo simulée (Si VPS hors-ligne)</string>
+    <string name="settings_save">Enregistrer &amp; Connecter</string>
+    <string name="settings_quick_preset">Serveurs sauvegardés</string>
+    <string name="settings_status_connected_desc">Connexion WebSocket Tailscale active</string>
+    <string name="settings_status_disconnected_desc">Aucune connexion active</string>
+    <string name="settings_test_ping">Tester le ping VPS</string>
+
+    <!-- AI Keys & Accounts Screen -->
+    <string name="ai_keys_title">Moteurs IA &amp; Clés d\'API</string>
+    <string name="ai_keys_subtitle">Connectez vos comptes Google Gemini, Anthropic Claude, Kimi AI ou vos clés d\'API personnelles.</string>
+    <string name="ai_active_engine_title">Moteur IA actif de l\'Agent</string>
+    <string name="ai_google_connect_btn">Se connecter avec Google</string>
+    <string name="ai_google_connected">Compte Google lié : %1$s</string>
+    <string name="ai_api_key_label">Clé d\'API</string>
+    <string name="ai_api_key_placeholder">Saisissez votre clé (ex: AIzaSy... / sk-ant-...)</string>
+    <string name="ai_model_label">Modèle sélectionné</string>
+    <string name="ai_set_active">Définir comme IA Active</string>
+    <string name="ai_status_active">Moteur Actif</string>
+    <string name="ai_status_configured">Clé configurée</string>
+    <string name="ai_status_not_configured">Non configuré</string>
+    <string name="ai_refresh_models_btn">Actualiser les modèles</string>
+    <string name="ai_models_fetching">Recherche des modèles API en cours...</string>
+    <string name="ai_add_custom_model_btn">+ Ajouter un modèle sur-mesure</string>
+    <string name="ai_custom_model_dialog_title">Nouveau modèle personnalisé</string>
+    <string name="ai_custom_model_dialog_desc">Entrez l\'identifiant du modèle (ex: gemini-3.5-pro, claude-3-7-sonnet)</string>
+    <string name="ai_save_key">Enregistrer la configuration</string>
+    <string name="ai_google_account_title">Google Gemini (Compte Google &amp; Key)</string>
+    <string name="ai_claude_account_title">Anthropic Claude (OAuth &amp; Key)</string>
+    <string name="ai_claude_connect_btn">Connexion OAuth Claude</string>
+    <string name="ai_claude_connected">Compte Claude lié : %1$s</string>
+    <string name="ai_claude_oauth_desc">Accès Claude API via OAuth Anthropic Workspaces</string>
+    <string name="ai_claude_oauth_dialog_title">Connexion OAuth Anthropic Claude</string>
+    <string name="ai_claude_oauth_dialog_desc">Saisissez l\'email de votre compte Anthropic Workspace / Claude Pro pour établir la connexion OAuth :</string>
+    <string name="ai_kimi_account_title">Moonshot Kimi AI</string>
+    <string name="ai_custom_account_title">OpenAI / DeepSeek / Custom API Key</string>
+
+    <!-- States -->
+    <string name="state_loading">Chargement des données en cours...</string>
+    <string name="state_error">Une erreur est survenue : %1$s</string>
+    <string name="state_retry">Réessayer</string>
+    <string name="state_success">Opération réussie</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_send_prompt">Envoyer l\'instruction à l\'agent</string>
+    <string name="cd_open_drawer">Ouvrir l\'explorateur de fichiers</string>
+    <string name="cd_toggle_diff_mode">Basculer le mode d\'affichage des diffs</string>
+    <string name="cd_validate_diff">Valider la modification</string>
+    <string name="cd_reject_diff">Rejeter la modification</string>
+    <string name="cd_nav_chat">Accéder à l\'écran de chat agent</string>
+    <string name="cd_nav_editor">Accéder à l\'éditeur de code</string>
+    <string name="cd_nav_diff">Accéder à la revue de diffs</string>
+    <string name="cd_nav_settings">Accéder à la configuration VPS</string>
+    <string name="cd_voice_input">Activer la saisie vocale</string>
+    <string name="cd_clear_logs">Effacer les logs du terminal</string>
+    <string name="cd_copy_code">Copier le code source</string>
+</resources>
