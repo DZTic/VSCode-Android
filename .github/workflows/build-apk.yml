@@ -23,9 +23,6 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Generate debug keystore
-        # Le projet référence "${rootDir}/debug.keystore" pour signer le build debug,
-        # mais ce fichier est dans le .gitignore. On le régénère ici avec les
-        # identifiants standard du debug keystore Android (attendus par le build.gradle.kts).
         run: |
           keytool -genkeypair -v \
             -keystore debug.keystore \
@@ -42,18 +39,6 @@ jobs:
 
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-      - name: Build debug APK
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: current
-          arguments: assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
