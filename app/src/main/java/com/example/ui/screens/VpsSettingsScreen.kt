@@ -236,14 +236,18 @@ private fun VpsNetworkSection(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = if (isConnected) DiffGreenText else DiffRedText
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (isConnected) stringResource(R.string.settings_status_connected_desc) else stringResource(R.string.settings_status_disconnected_desc),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
-                        )
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -665,7 +669,10 @@ private fun AiProviderCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(imageVector = icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(22.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -673,11 +680,14 @@ private fun AiProviderCard(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
-                        )
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 if (isActive) {
+                    Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .background(DiffGreenBg, RoundedCornerShape(12.dp))
@@ -685,7 +695,10 @@ private fun AiProviderCard(
                     ) {
                         Text(
                             text = stringResource(R.string.ai_status_active),
-                            style = MaterialTheme.typography.labelSmall.copy(color = DiffGreenText, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            style = MaterialTheme.typography.labelSmall.copy(color = DiffGreenText, fontWeight = FontWeight.Bold, fontSize = 10.sp),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -705,7 +718,7 @@ private fun AiProviderCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f, fill = true),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = VsCodeCyanAccent, modifier = Modifier.size(18.dp))
@@ -716,14 +729,21 @@ private fun AiProviderCard(
                                     if (isClaude) stringResource(R.string.ai_claude_connected, accountEmail!!)
                                     else stringResource(R.string.ai_google_connected, accountEmail!!)
                                 } else "Compte non lié",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = if (isClaude) stringResource(R.string.ai_claude_oauth_desc) else "Accès Gemini API via OAuth Google",
-                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     OutlinedButton(
                         onClick = {
@@ -739,7 +759,10 @@ private fun AiProviderCard(
                     ) {
                         Text(
                             text = if (isClaude) stringResource(R.string.ai_claude_connect_btn) else stringResource(R.string.ai_google_connect_btn),
-                            fontSize = 10.sp
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -778,8 +801,13 @@ private fun AiProviderCard(
             ) {
                 Text(
                     text = "Modèles disponibles (${dynamicModelsList.size})",
-                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+
+                Spacer(modifier = Modifier.width(4.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
@@ -788,7 +816,7 @@ private fun AiProviderCard(
                     ) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp), tint = VsCodeCyanAccent)
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text("Sur-mesure", fontSize = 10.sp, color = VsCodeCyanAccent)
+                        Text("Sur-mesure", fontSize = 10.sp, color = VsCodeCyanAccent, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     OutlinedButton(
@@ -815,11 +843,11 @@ private fun AiProviderCard(
                         if (isFetchingModels) {
                             CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 2.dp, color = accentColor)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Recherche...", fontSize = 10.sp)
+                            Text("Recherche...", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         } else {
                             Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Actualiser", fontSize = 10.sp)
+                            Text("Actualiser", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
