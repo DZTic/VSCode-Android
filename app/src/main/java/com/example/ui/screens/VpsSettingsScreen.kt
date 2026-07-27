@@ -78,6 +78,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -517,7 +518,7 @@ private fun AiAccountsSection(
 
 private fun String?.isNull_or_empty(): Boolean = this.isNullOrEmpty()
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AiProviderCard(
     providerId: String,
@@ -862,10 +863,13 @@ private fun AiProviderCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Action Buttons
-            Row(
+            // FlowRow au lieu de Row : si "Actif par défaut" + le bouton "Enregistrer la
+            // configuration" ne tiennent pas côte à côte (carte étroite / grande police),
+            // le bouton passe sur la ligne suivante au lieu de chevaucher le texte.
+            androidx.compose.foundation.layout.FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!isActive) {
                     OutlinedButton(
@@ -881,7 +885,12 @@ private fun AiProviderCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = DiffGreenText, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Actif par défaut", style = MaterialTheme.typography.bodySmall.copy(color = DiffGreenText, fontWeight = FontWeight.Bold))
+                        Text(
+                            "Actif par défaut",
+                            style = MaterialTheme.typography.bodySmall.copy(color = DiffGreenText, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -892,7 +901,13 @@ private fun AiProviderCard(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor)
                 ) {
-                    Text(stringResource(R.string.ai_save_key), fontSize = 11.sp, color = MaterialTheme.colorScheme.surface)
+                    Text(
+                        stringResource(R.string.ai_save_key),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.surface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
