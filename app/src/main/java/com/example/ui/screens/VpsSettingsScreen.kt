@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.documentfile.provider.DocumentFile
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -82,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.local.AgentMode
 import com.example.data.local.entities.AiProviderKeyEntity
 import com.example.data.local.entities.ConnectionConfigEntity
 import com.example.data.remote.ConnectionState
@@ -99,6 +105,10 @@ fun VpsSettingsScreen(
     connectionState: ConnectionState,
     aiKeys: List<AiProviderKeyEntity>,
     activeAiKey: AiProviderKeyEntity?,
+    agentMode: AgentMode = AgentMode.VPS,
+    localFolderDisplayName: String? = null,
+    onSetAgentMode: (AgentMode) -> Unit = {},
+    onPickLocalFolder: (treeUriString: String, displayName: String) -> Unit = { _, _ -> },
     onSaveAndConnect: (ip: String, port: Int, token: String, autoReconnect: Boolean, demoMode: Boolean) -> Unit,
     onDisconnect: () -> Unit,
     onSaveAiKey: (providerId: String, displayName: String, apiKey: String, model: String, customAvailableModels: String, email: String?, isConnected: Boolean, isActive: Boolean) -> Unit,
@@ -142,28 +152,47 @@ fun VpsSettingsScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         // Tab Segmented Bar
+        // weight(1f) sur les deux boutons : sans ça, chaque bouton ne prend que la taille de
+        // son contenu, et "Comptes IA & Clés API" (plus long) devient bien plus large que
+        // "Serveur VPS". Avec weight(1f) les deux se partagent l'espace à parts égales.
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                modifier = Modifier.weight(1f)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Default.Cable, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.settings_tab_vps), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.settings_tab_vps),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
             SegmentedButton(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                modifier = Modifier.weight(1f)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp), tint = VsCodePurpleAI)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.settings_tab_ai_keys), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.settings_tab_ai_keys),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -180,6 +209,10 @@ fun VpsSettingsScreen(
                 VpsNetworkSection(
                     currentConfig = currentConfig,
                     connectionState = connectionState,
+                    agentMode = agentMode,
+                    localFolderDisplayName = localFolderDisplayName,
+                    onSetAgentMode = onSetAgentMode,
+                    onPickLocalFolder = onPickLocalFolder,
                     onSaveAndConnect = onSaveAndConnect,
                     onDisconnect = onDisconnect
                 )
@@ -200,6 +233,10 @@ fun VpsSettingsScreen(
 private fun VpsNetworkSection(
     currentConfig: ConnectionConfigEntity?,
     connectionState: ConnectionState,
+    agentMode: AgentMode,
+    localFolderDisplayName: String?,
+    onSetAgentMode: (AgentMode) -> Unit,
+    onPickLocalFolder: (treeUriString: String, displayName: String) -> Unit,
     onSaveAndConnect: (ip: String, port: Int, token: String, autoReconnect: Boolean, demoMode: Boolean) -> Unit,
     onDisconnect: () -> Unit
 ) {
@@ -211,7 +248,78 @@ private fun VpsNetworkSection(
 
     val context = LocalContext.current
 
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+            val displayName = DocumentFile.fromTreeUri(context, uri)?.name ?: uri.lastPathSegment ?: "Dossier sélectionné"
+            onPickLocalFolder(uri.toString(), displayName)
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Connection mode selector: remote VPS vs local folder on this device
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = VsCodeCardBackground),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Mode de connexion",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = agentMode == AgentMode.VPS,
+                        onClick = { onSetAgentMode(AgentMode.VPS) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("VPS distant", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    }
+                    SegmentedButton(
+                        selected = agentMode == AgentMode.LOCAL_FOLDER,
+                        onClick = {
+                            onSetAgentMode(AgentMode.LOCAL_FOLDER)
+                            if (localFolderDisplayName == null) folderPickerLauncher.launch(null)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Dossier local", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                if (agentMode == AgentMode.LOCAL_FOLDER) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(imageVector = Icons.Default.Language, contentDescription = null, tint = VsCodeCyanAccent, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = localFolderDisplayName ?: "Aucun dossier sélectionné",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(onClick = { folderPickerLauncher.launch(null) }) {
+                            Text(if (localFolderDisplayName == null) "Choisir un dossier" else "Changer", fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                    Text(
+                        text = "L'agent lira et modifiera directement les fichiers de ce dossier sur ton téléphone, sans passer par un VPS.",
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                    )
+                }
+            }
+        }
+
+        if (agentMode == AgentMode.VPS) {
         // Connection status card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -368,6 +476,7 @@ private fun VpsNetworkSection(
                 fontWeight = FontWeight.Bold
             )
         }
+        } // end if (agentMode == AgentMode.VPS)
     }
 }
 
