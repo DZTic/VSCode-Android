@@ -1,5 +1,7 @@
 package com.example.data.repository
 
+import com.example.data.local.AgentMode
+import com.example.data.local.AgentModePrefs
 import com.example.data.local.dao.AgentDao
 import com.example.data.local.entities.AiProviderKeyEntity
 import com.example.data.local.entities.ChatMessageEntity
@@ -7,22 +9,44 @@ import com.example.data.local.entities.CodeDiffEntity
 import com.example.data.local.entities.ConnectionConfigEntity
 import com.example.data.local.entities.ProjectFileEntity
 import com.example.data.remote.ConnectionState
+import com.example.data.remote.LocalFolderAgentEngine
 import com.example.data.remote.WebSocketManager
+import com.example.data.remote.models.WsAgentMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class AgentRepository(
     private val agentDao: AgentDao,
-    private val webSocketManager: WebSocketManager
+    private val webSocketManager: WebSocketManager,
+    private val localFolderAgentEngine: LocalFolderAgentEngine,
+    private val agentModePrefs: AgentModePrefs
 ) {
     private val scope = CoroutineScope(Dispatchers.IO + Job())
 
-    val connectionState: StateFlow<ConnectionState> = webSocketManager.connectionState
+    val agentMode: StateFlow<AgentMode> = agentModePrefs.agentMode
+        .stateIn(scope, SharingStarted.Eagerly, AgentMode.VPS)
+
+    val localFolderDisplayName: StateFlow<String?> = agentModePrefs.localFolderDisplayName
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val connectionState: StateFlow<ConnectionState> = agentModePrefs.agentMode.flatMapLatest { mode ->
+        when (mode) {
+            AgentMode.VPS -> webSocketManager.connectionState
+            AgentMode.LOCAL_FOLDER -> localFolderAgentEngine.connectionState
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, ConnectionState.Disconnected)
+
     val allChatMessages: Flow<List<ChatMessageEntity>> = agentDao.getAllChatMessages()
     val allDiffs: Flow<List<CodeDiffEntity>> = agentDao.getAllDiffs()
     val pendingDiffs: Flow<List<CodeDiffEntity>> = agentDao.getPendingDiffs()
@@ -33,14 +57,29 @@ class AgentRepository(
     val activeAiKey: Flow<AiProviderKeyEntity?> = agentDao.getActiveAiKey()
 
     init {
-        listenToIncomingWebSocketMessages()
+        listenToIncomingMessages(webSocketManager.incomingMessages)
+        listenToIncomingMessages(localFolderAgentEngine.incomingMessages)
+        restoreLocalFolderStateIfNeeded()
         seedDefaultProjectFilesIfEmpty()
         seedDefaultAiKeysIfEmpty()
     }
 
-    private fun listenToIncomingWebSocketMessages() {
+    /** Re-attaches the local engine to its persisted folder on process start, so the "Connecté"
+     * state and file access survive an app restart without asking the user to re-pick a folder. */
+    private fun restoreLocalFolderStateIfNeeded() {
         scope.launch {
-            webSocketManager.incomingMessages.collect { msg ->
+            agentModePrefs.agentMode.combine(agentModePrefs.localFolderUri) { mode, uri -> mode to uri }
+                .collect { (mode, uri) ->
+                    if (mode == AgentMode.LOCAL_FOLDER && !uri.isNullOrBlank()) {
+                        localFolderAgentEngine.setRootFolder(uri)
+                    }
+                }
+        }
+    }
+
+    private fun listenToIncomingMessages(messages: Flow<WsAgentMessage>) {
+        scope.launch {
+            messages.collect { msg ->
                 when (msg.type) {
                     "log" -> {
                         if (!msg.message.isNullOrBlank()) {
@@ -93,6 +132,18 @@ class AgentRepository(
         }
     }
 
+    suspend fun setAgentMode(mode: AgentMode) {
+        agentModePrefs.setAgentMode(mode)
+    }
+
+    /** Called right after the user picks a folder via the SAF picker; the caller must already
+     * have taken the persistable URI permission before invoking this. */
+    suspend fun setLocalFolder(treeUriString: String, displayName: String) {
+        agentModePrefs.setLocalFolder(treeUriString, displayName)
+        localFolderAgentEngine.setRootFolder(treeUriString)
+        agentModePrefs.setAgentMode(AgentMode.LOCAL_FOLDER)
+    }
+
     suspend fun connectToAgent(serverIp: String, port: Int, token: String, autoReconnect: Boolean, demoMode: Boolean) {
         val config = ConnectionConfigEntity(
             serverIp = serverIp,
@@ -122,16 +173,61 @@ class AgentRepository(
             )
         )
 
-        webSocketManager.sendPrompt(promptText)
+        when (agentMode.value) {
+            AgentMode.VPS -> webSocketManager.sendPrompt(promptText)
+            AgentMode.LOCAL_FOLDER -> {
+                val key = activeAiKey.firstOrNull()
+                if (key == null || key.apiKey.isBlank()) {
+                    agentDao.insertChatMessage(
+                        ChatMessageEntity(
+                            sender = "agent",
+                            content = "Ajoute une clé API dans l'onglet \"Comptes IA & Clés API\" avant d'utiliser le mode dossier local.",
+                            messageType = "status"
+                        )
+                    )
+                    return
+                }
+                val model = key.selectedModel.ifBlank { "gemini-2.5-flash" }
+                localFolderAgentEngine.sendPrompt(promptText, key.apiKey, model)
+            }
+        }
     }
 
     suspend fun approveDiff(diffId: String) {
         agentDao.updateDiffStatus(diffId, "approved")
-        webSocketManager.sendDiffAction(diffId, "approve")
 
         // Update file content in local project cache if matching
         val diffList = allDiffs.firstOrNull()
         val diff = diffList?.find { it.diffId == diffId }
+
+        when (agentMode.value) {
+            AgentMode.VPS -> webSocketManager.sendDiffAction(diffId, "approve")
+            AgentMode.LOCAL_FOLDER -> {
+                if (diff != null) {
+                    localFolderAgentEngine.writeFileToTree(diff.filePath, diff.newContent)
+                        .onSuccess {
+                            agentDao.insertChatMessage(
+                                ChatMessageEntity(
+                                    sender = "agent",
+                                    content = "Fichier '${diff.filePath}' mis à jour sur l'appareil.",
+                                    messageType = "status"
+                                )
+                            )
+                        }
+                        .onFailure { e ->
+                            agentDao.insertChatMessage(
+                                ChatMessageEntity(
+                                    sender = "agent",
+                                    content = "Échec de l'écriture de '${diff.filePath}': ${e.localizedMessage ?: e.toString()}",
+                                    messageType = "status"
+                                )
+                            )
+                        }
+                }
+                localFolderAgentEngine.sendDiffAction(diffId, "approve")
+            }
+        }
+
         if (diff != null) {
             val fileName = diff.filePath.substringAfterLast("/")
             val extension = fileName.substringAfterLast(".", "kt")
@@ -149,11 +245,20 @@ class AgentRepository(
 
     suspend fun rejectDiff(diffId: String) {
         agentDao.updateDiffStatus(diffId, "rejected")
-        webSocketManager.sendDiffAction(diffId, "reject")
+        when (agentMode.value) {
+            AgentMode.VPS -> webSocketManager.sendDiffAction(diffId, "reject")
+            AgentMode.LOCAL_FOLDER -> localFolderAgentEngine.sendDiffAction(diffId, "reject")
+        }
     }
 
     suspend fun approveAllPendingDiffs() {
+        val pending = pendingDiffs.firstOrNull().orEmpty()
         agentDao.updateAllPendingDiffsStatus("approved")
+        if (agentMode.value == AgentMode.LOCAL_FOLDER) {
+            pending.forEach { diff ->
+                localFolderAgentEngine.writeFileToTree(diff.filePath, diff.newContent)
+            }
+        }
     }
 
     suspend fun rejectAllPendingDiffs() {

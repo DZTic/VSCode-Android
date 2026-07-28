@@ -34,7 +34,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.local.AgentModePrefs
 import com.example.data.local.AppDatabase
+import com.example.data.remote.LocalFolderAgentEngine
 import com.example.data.remote.WebSocketManager
 import com.example.data.repository.AgentRepository
 import com.example.ui.components.TopStatusHeader
@@ -55,7 +57,9 @@ class MainActivity : ComponentActivity() {
 
         val db = AppDatabase.getInstance(applicationContext)
         val webSocketManager = WebSocketManager()
-        val repository = AgentRepository(db.agentDao(), webSocketManager)
+        val localFolderAgentEngine = LocalFolderAgentEngine(applicationContext)
+        val agentModePrefs = AgentModePrefs(applicationContext)
+        val repository = AgentRepository(db.agentDao(), webSocketManager, localFolderAgentEngine, agentModePrefs)
         val viewModelFactory = AgentViewModel.Factory(repository)
 
         setContent {
@@ -82,6 +86,8 @@ fun VsCodeAgentApp(viewModel: AgentViewModel) {
 
     val aiKeys by viewModel.allAiKeys.collectAsStateWithLifecycle()
     val activeAiKey by viewModel.activeAiKey.collectAsStateWithLifecycle()
+    val agentMode by viewModel.agentMode.collectAsStateWithLifecycle()
+    val localFolderDisplayName by viewModel.localFolderDisplayName.collectAsStateWithLifecycle()
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: "chat"
@@ -279,6 +285,14 @@ fun VsCodeAgentApp(viewModel: AgentViewModel) {
                     connectionState = connectionState,
                     aiKeys = aiKeys,
                     activeAiKey = activeAiKey,
+                    agentMode = agentMode,
+                    localFolderDisplayName = localFolderDisplayName,
+                    onSetAgentMode = { mode ->
+                        viewModel.setAgentMode(mode)
+                    },
+                    onPickLocalFolder = { treeUriString, displayName ->
+                        viewModel.setLocalFolder(treeUriString, displayName)
+                    },
                     onSaveAndConnect = { ip, port, token, autoReconnect, demoMode ->
                         viewModel.connectVps(ip, port, token, autoReconnect, demoMode)
                     },

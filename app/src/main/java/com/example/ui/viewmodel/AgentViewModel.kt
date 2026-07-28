@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.local.AgentMode
 import com.example.data.local.entities.AiProviderKeyEntity
 import com.example.data.local.entities.ChatMessageEntity
 import com.example.data.local.entities.CodeDiffEntity
@@ -26,6 +27,10 @@ sealed class UiState<out T> {
 class AgentViewModel(private val repository: AgentRepository) : ViewModel() {
 
     val connectionState: StateFlow<ConnectionState> = repository.connectionState
+
+    val agentMode: StateFlow<AgentMode> = repository.agentMode
+
+    val localFolderDisplayName: StateFlow<String?> = repository.localFolderDisplayName
 
     val allAiKeys: StateFlow<List<AiProviderKeyEntity>> = repository.allAiKeys
         .stateIn(
@@ -83,8 +88,13 @@ class AgentViewModel(private val repository: AgentRepository) : ViewModel() {
     val actionState: StateFlow<UiState<String>> = _actionState.asStateFlow()
 
     init {
-        // Auto connect in demo mode on start if config missing
-        connectVps("100.115.92.4", 8080, "", autoReconnect = true, demoMode = true)
+        // Auto-connect only applies to VPS mode; local folder mode restores itself from the
+        // persisted URI inside AgentRepository's own init.
+        viewModelScope.launch {
+            if (repository.agentMode.value == AgentMode.VPS) {
+                connectVps("100.115.92.4", 8080, "", autoReconnect = true, demoMode = true)
+            }
+        }
     }
 
     fun selectFile(file: ProjectFileEntity) {
@@ -152,10 +162,32 @@ class AgentViewModel(private val repository: AgentRepository) : ViewModel() {
         }
     }
 
+    fun setAgentMode(mode: AgentMode) {
+        viewModelScope.launch {
+            try {
+                repository.setAgentMode(mode)
+            } catch (e: Exception) {
+                _actionState.value = UiState.Error(e.localizedMessage ?: "Erreur de changement de mode")
+            }
+        }
+    }
+
+    fun setLocalFolder(treeUriString: String, displayName: String) {
+        viewModelScope.launch {
+            try {
+                repository.setLocalFolder(treeUriString, displayName)
+                _actionState.value = UiState.Success("Dossier local sélectionné : $displayName")
+            } catch (e: Exception) {
+                _actionState.value = UiState.Error(e.localizedMessage ?: "Erreur de sélection du dossier")
+            }
+        }
+    }
+
     fun connectVps(ip: String, port: Int, token: String, autoReconnect: Boolean, demoMode: Boolean) {
         _actionState.value = UiState.Loading
         viewModelScope.launch {
             try {
+                repository.setAgentMode(AgentMode.VPS)
                 repository.connectToAgent(ip, port, token, autoReconnect, demoMode)
                 _actionState.value = UiState.Success("Connecté au VPS")
             } catch (e: Exception) {
